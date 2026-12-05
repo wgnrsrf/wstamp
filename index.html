@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>InspeX - Impax Qualidade</title>
+  <meta name="theme-color" content="#0A2240">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="InspeX">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body { background-color: #F4F6F9; color: #333; padding: 15px; display: flex; justify-content: center; }
+
+    .container {
+      position: relative; width: 100%; max-width: 500px; background: #FFFFFF; padding: 20px;
+      border-radius: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); border-top: 6px solid #E31C23;
+    }
+    .versao { position: absolute; top: 8px; right: 12px; font-size: 0.65rem; color: #aaa; letter-spacing: 0.5px; }
+    .conexao { position: absolute; top: 8px; left: 12px; font-size: 0.65rem; font-weight: bold; }
+    .conexao.on { color: #1e7e34; }
+    .conexao.off { color: #c82333; }
+
+    h2 { color: #0A2240; text-align: center; font-size: 1.1rem; margin: 10px 0 20px; text-transform: uppercase; letter-spacing: 1px; }
+
+    .group { margin-bottom: 15px; }
+    .row { display: flex; gap: 10px; }
+    .row .group { flex: 1; min-width: 0; }
+    label { display: block; font-weight: bold; margin-bottom: 5px; color: #0A2240; font-size: 0.9rem; }
+
+    input[type="text"], input[type="datetime-local"], select, textarea {
+      width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 1rem; background: #fff;
+    }
+
+    .btn {
+      width: 100%; padding: 12px; background: #0A2240; color: #fff; border: none; border-radius: 6px;
+      font-weight: bold; font-size: 1rem; cursor: pointer; text-align: center;
+    }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-camera { background: #E31C23; }
+    .btn-galeria { background: #fff; color: #E31C23; border: 2px solid #E31C23; }
+    .btn-gps { background: #fff; color: #0A2240; border: 1px solid #0A2240; padding: 8px; font-size: 0.85rem; }
+    .btn-verde { background: #1e7e34; }
+    .btn-claro { background: #fff; color: #1e7e34; border: 1px solid #1e7e34; }
+    .duplo { display: flex; gap: 8px; }
+    .duplo .btn { flex: 1; font-size: 0.9rem; padding: 11px 6px; }
+
+    .status { font-size: 0.78rem; text-align: center; margin-top: 4px; color: #888; }
+    .status.ok { color: #1e7e34; }
+    .status.erro { color: #c82333; font-weight: bold; }
+
+    #areaFoto { display: none; margin-top: 10px; }
+    #preview { width: 100%; border-radius: 6px; border: 1px solid #ddd; display: block; margin-bottom: 10px; }
+
+    #msg { margin-top: 15px; padding: 10px; text-align: center; font-weight: bold; display: none; border-radius: 6px; }
+    .success { background: #d4edda; color: #155724; }
+    .warning { background: #fff3cd; color: #856404; }
+    .error { background: #f8d7da; color: #721c24; }
+
+    #painelPendentes {
+      display: none; margin-top: 15px; padding: 10px; border: 1px dashed #856404; border-radius: 6px;
+      background: #fffdf3; font-size: 0.85rem; color: #856404; text-align: center;
+    }
+    #painelPendentes .btn { margin-top: 8px; padding: 8px; font-size: 0.85rem; background: #856404; }
+
+    #avisoConfig { display: none; background: #f8d7da; color: #721c24; padding: 10px; border-radius: 6px; font-size: 0.8rem; margin-bottom: 15px; }
+
+    .rodape { margin-top: 20px; padding-top: 10px; border-top: 1px solid #eee; text-align: center; font-size: 0.7rem; color: #999; }
+    .rodape b { color: #0A2240; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div class="conexao" id="conexao"></div>
+  <div class="versao">by WGNR v2.0</div>
+  <h2><span style="color:#E31C23;">Inspe</span>X<br><span style="font-size: 0.8rem; color: #555;">Impax Construtora · Controle de Qualidade</span></h2>
+
+  <div id="avisoConfig">⚙️ Falta configurar o endereço do Apps Script (API_URL) no index.html. As inspeções ficam guardadas no celular até isso ser feito.</div>
+
+  <form id="formInspecao" autocomplete="off">
+    <div class="group">
+      <label>Obra / Local:</label>
+      <input type="text" id="obra" placeholder="Ex: Viaduto KM170" required>
+    </div>
+
+    <div class="group">
+      <label>Etapa / Elemento:</label>
+      <input type="text" id="etapa" placeholder="Ex: Armação de Fundação" required>
+    </div>
+
+    <div class="row">
+      <div class="group">
+        <label>Cidade:</label>
+        <input type="text" id="cidade" placeholder="Ex: Marabá - PA">
+      </div>
+      <div class="group">
+        <label>Local:</label>
+        <input type="text" id="local" placeholder="Ex: Frente 02">
+      </div>
+    </div>
+    <div class="group">
+      <button type="button" class="btn btn-gps" id="btnGps">📍 Pegar localização pelo GPS</button>
+      <div class="status" id="gpsStatus"></div>
+    </div>
+
+    <div class="group">
+      <label>Status da Inspeção:</label>
+      <select id="status">
+        <option value="CONFORME">✅ Conforme</option>
+        <option value="NÃO CONFORME">❌ Não Conforme</option>
+        <option value="OBSERVAÇÃO">⚠️ Observação / Pendência</option>
+      </select>
+    </div>
+
+    <div class="group">
+      <label>Registro Fotográfico:</label>
+      <input type="file" id="inputCamera" accept="image/*" capture="environment" style="display:none;">
+      <input type="file" id="inputGaleria" accept="image/*" style="display:none;">
+      <div class="duplo">
+        <button type="button" class="btn btn-camera" id="btnCamera">📷 Tirar Foto</button>
+        <button type="button" class="btn btn-galeria" id="btnGaleria">🖼️ Foto da Galeria</button>
+      </div>
+      <div class="status" id="logoStatus"></div>
+
+      <div id="areaFoto">
+        <div class="group" style="margin-top:10px;">
+          <label>Data e hora na foto:</label>
+          <input type="datetime-local" id="dataHora">
+          <div class="status" id="dataStatus"></div>
+        </div>
+        <img id="preview" alt="Pré-visualização da foto">
+        <div class="duplo">
+          <button type="button" class="btn btn-verde" id="btnGaleriaSalvar">📥 Salvar na Galeria</button>
+          <button type="button" class="btn btn-claro" id="btnCompartilhar">📤 Compartilhar</button>
+        </div>
+        <div class="status" id="dicaGaleria"></div>
+      </div>
+    </div>
+
+    <div class="group">
+      <label>Observações:</label>
+      <textarea id="observacao" rows="2" placeholder="Descreva detalhes do elemento inspecionado..."></textarea>
+    </div>
+
+    <button type="submit" class="btn" id="btnSalvar">💾 Salvar Inspeção</button>
+    <div id="msg"></div>
+
+    <div id="painelPendentes">
+      <div id="textoPendentes"></div>
+      <button type="button" class="btn" id="btnSincronizar">🔄 Enviar pendentes agora</button>
+    </div>
+  </form>
+
+  <div class="rodape">Desenvolvido por <b>WGNR</b></div>
+</div>
+
+<canvas id="canvas" style="display:none;"></canvas>
+
+<script>
+  // ==========================================================
+  // CONFIGURAÇÃO  (preencha depois de publicar o Apps Script)
+  // ==========================================================
+  const API_URL = 'COLE_AQUI_A_URL_DO_APPS_SCRIPT'; // termina com /exec
+  const CHAVE   = 'IMPAX-WGNR-2026';                // igual à CHAVE do Code.gs
+
+  // Ajustes da marca d'água
+  const LARGURA_LOGO  = 0.30;  // largura da logo = 30% da largura da foto
+  const LADO_MAX_FOTO = 1920;  // reduz fotos grandes para enviar mais rápido
+
+  // ==========================================================
+  const $ = (id) => document.getElementById(id);
+  const canvas = $('canvas');
+  const API_OK = /^https:\/\/script\.google\.com\/.+\/exec$/.test(API_URL);
+  const ehIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+                (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+  let base64Foto = '';
+  let fotoOriginal = null;
+  let origemFoto = '';
+  let coordenadas = '';      // GPS atual do celular
+  let coordsFoto = '';       // GPS gravado dentro da foto da galeria (se houver)
+  let logoOk = false;
+
+  if (!API_OK) $('avisoConfig').style.display = 'block';
+
+  function setStatus(el, texto, tipo) {
+    el.innerText = texto;
+    el.className = 'status' + (tipo ? ' ' + tipo : '');
+  }
+  function mostrarMsg(texto, classe) {
+    const m = $('msg');
+    m.innerText = texto; m.className = classe; m.style.display = 'block';
+  }
+
+  // ---------- Modo offline: registra o service worker ----------
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+
+  function atualizarConexao() {
+    const on = navigator.onLine;
+    $('conexao').innerText = on ? '● online' : '● offline';
+    $('conexao').className = 'conexao ' + (on ? 'on' : 'off');
+  }
+  window.addEventListener('online', () => { atualizarConexao(); sincronizar(); });
+  window.addEventListener('offline', atualizarConexao);
+  atualizarConexao();
+
+  // ---------- Lembra Obra / Cidade / Local entre usos ----------
+  const CAMPOS_FIXOS = ['obra', 'cidade', 'local'];
+  CAMPOS_FIXOS.forEach((id) => {
+    try { const v = localStorage.getItem('impax_' + id); if (v) $(id).value = v; } catch (e) {}
+    $(id).addEventListener('change', () => { try { localStorage.setItem('impax_' + id, $(id).value); } catch (e) {} });
+  });
+
+  // ---------- LOGO (arquivo local, funciona offline) ----------
+  const logoImg = new Image();
+  logoImg.onload = () => { logoOk = true; if (fotoOriginal) gerarImagemFinal(); };
+  logoImg.onerror = () => setStatus($('logoStatus'), '⚠ Não foi possível carregar a logo (logo.png).', 'erro');
+  logoImg.src = 'logo.png';
+
+  // ---------- GPS ----------
+  function pegarLocalizacao() {
+    if (!navigator.geolocation) {
+      setStatus($('gpsStatus'), 'GPS não disponível. Preencha cidade e local manualmente.', 'erro');
+      return;
+    }
+    setStatus($('gpsStatus'), 'Buscando localização...');
+    navigator.geolocation.getCurrentPosition(async (pos) => {
+      coordenadas = pos.coords.latitude.toFixed(6) + ', ' + pos.coords.longitude.toFixed(6);
+      if (fotoOriginal) gerarImagemFinal();
+
+      if (!navigator.onLine || !API_OK) {
+        setStatus($('gpsStatus'), '📍 ' + coordenadas + ' (sem internet: cidade/local ficam como estão)', 'ok');
+        return;
+      }
+      setStatus($('gpsStatus'), '📍 ' + coordenadas + ' — buscando endereço...');
+      try {
+        const r = await fetch(API_URL + '?acao=geo&lat=' + pos.coords.latitude + '&lng=' + pos.coords.longitude);
+        const end = await r.json();
+        if (end.cidade) { $('cidade').value = end.cidade; $('cidade').dispatchEvent(new Event('change')); }
+        if (end.local && !$('local').value) { $('local').value = end.local; $('local').dispatchEvent(new Event('change')); }
+        setStatus($('gpsStatus'), '📍 ' + coordenadas, 'ok');
+      } catch (e) {
+        setStatus($('gpsStatus'), '📍 ' + coordenadas + ' (endereço não encontrado, preencha manualmente)', 'ok');
+      }
+      if (fotoOriginal) gerarImagemFinal();
+    }, (err) => {
+      setStatus($('gpsStatus'), 'Não foi possível obter o GPS (' + err.message + '). Preencha manualmente.', 'erro');
+    }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 });
+  }
+  $('btnGps').addEventListener('click', pegarLocalizacao);
+  pegarLocalizacao();
+
+  // ---------- DATA/HORA ----------
+  const z = (n) => String(n).padStart(2, '0');
+  function paraCampoData(d) {
+    return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()) + 'T' + z(d.getHours()) + ':' + z(d.getMinutes());
+  }
+  function dataDoCampo() {
+    const v = $('dataHora').value;
+    const d = v ? new Date(v) : new Date();
+    return isNaN(d.getTime()) ? new Date() : d;
+  }
+
+  // ---------- Lê data e GPS de dentro da foto (EXIF) ----------
+  function lerExif(buf) {
+    const v = new DataView(buf);
+    if (v.byteLength < 4 || v.getUint16(0) !== 0xFFD8) return {};
+    let off = 2;
+    while (off + 4 <= v.byteLength) {
+      const marker = v.getUint16(off);
+      if ((marker & 0xFF00) !== 0xFF00 || marker === 0xFFDA) break;
+      const tam = v.getUint16(off + 2);
+      if (marker === 0xFFE1 && off + 10 <= v.byteLength && v.getUint32(off + 4) === 0x45786966) {
+        return lerTiff(v, off + 10);
+      }
+      off += 2 + tam;
+    }
+    return {};
+  }
+  function lerTiff(v, t) {
+    const le = v.getUint16(t) === 0x4949;
+    const u16 = (o) => v.getUint16(o, le);
+    const u32 = (o) => v.getUint32(o, le);
+    const ifd = (rel) => {
+      const tags = {}, base = t + rel, n = u16(base);
+      for (let i = 0; i < n; i++) {
+        const e = base + 2 + i * 12;
+        tags[u16(e)] = { count: u32(e + 4), pos: e + 8 };
+      }
+      return tags;
+    };
+    const texto = (tg) => {
+      const o = tg.count > 4 ? t + u32(tg.pos) : tg.pos;
+      let s = '';
+      for (let i = 0; i < tg.count - 1; i++) s += String.fromCharCode(v.getUint8(o + i));
+      return s;
+    };
+    const racionais = (tg) => {
+      const o = t + u32(tg.pos), r = [];
+      for (let i = 0; i < tg.count; i++) { const a = u32(o + i * 8), b = u32(o + i * 8 + 4); r.push(b ? a / b : 0); }
+      return r;
+    };
+    const res = {};
+    const ifd0 = ifd(u32(t + 4));
+    if (ifd0[0x8769]) {
+      const ex = ifd(u32(ifd0[0x8769].pos));
+      const tg = ex[0x9003] || ex[0x9004];
+      if (tg) res.data = texto(tg);
+    }
+    if (!res.data && ifd0[0x0132]) res.data = texto(ifd0[0x0132]);
+    if (ifd0[0x8825]) {
+      const g = ifd(u32(ifd0[0x8825].pos));
+      if (g[2] && g[4]) {
+        const la = racionais(g[2]), lo = racionais(g[4]);
+        let lat = la[0] + la[1] / 60 + la[2] / 3600;
+        let lng = lo[0] + lo[1] / 60 + lo[2] / 3600;
+        if (g[1] && String.fromCharCode(v.getUint8(g[1].pos)) === 'S') lat = -lat;
+        if (g[3] && String.fromCharCode(v.getUint8(g[3].pos)) === 'W') lng = -lng;
+        if (lat || lng) res.gps = lat.toFixed(6) + ', ' + lng.toFixed(6);
+      }
+    }
+    return res;
+  }
+  function dataExif(s) {
+    const m = /^(\d{4}):(\d{2}):(\d{2})[ T](\d{2}):(\d{2})/.exec(s || '');
+    if (!m) return null;
+    const d = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
+    return isNaN(d.getTime()) || d.getFullYear() < 2000 ? null : d;
+  }
+
+  // ---------- FOTO: câmera ou galeria ----------
+  $('btnCamera').addEventListener('click', () => $('inputCamera').click());
+  $('btnGaleria').addEventListener('click', () => $('inputGaleria').click());
+  $('inputCamera').addEventListener('change', (e) => abrirFoto(e.target.files[0], 'Câmera'));
+  $('inputGaleria').addEventListener('change', (e) => abrirFoto(e.target.files[0], 'Galeria'));
+
+  async function abrirFoto(file, origem) {
+    if (!file) return;
+    origemFoto = origem;
+    coordsFoto = '';
+
+    if (origem === 'Câmera') {
+      $('dataHora').value = paraCampoData(new Date());
+      setStatus($('dataStatus'), 'Data e hora do momento da foto.');
+    } else {
+      let exif = {};
+      try { exif = lerExif(await file.slice(0, 256 * 1024).arrayBuffer()); } catch (e) {}
+      const d = dataExif(exif.data);
+      if (d) {
+        $('dataHora').value = paraCampoData(d);
+        setStatus($('dataStatus'), 'Data e hora originais da foto ✔ (pode ajustar se precisar)', 'ok');
+      } else {
+        $('dataHora').value = paraCampoData(new Date(file.lastModified || Date.now()));
+        setStatus($('dataStatus'), 'A foto não tem data gravada: usei a data do arquivo. Confira e ajuste se precisar.', 'erro');
+      }
+      if (exif.gps) coordsFoto = exif.gps;
+    }
+
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      fotoOriginal = img;
+      $('areaFoto').style.display = 'block';
+      setStatus($('dicaGaleria'), '');
+      gerarImagemFinal();
+      URL.revokeObjectURL(url);
+    };
+    img.onerror = () => { alert('Não foi possível abrir esta imagem. Tente outra foto (JPG ou PNG).'); URL.revokeObjectURL(url); };
+    img.src = url;
+    $('inputCamera').value = ''; $('inputGaleria').value = '';
+  }
+
+  ['obra', 'etapa', 'cidade', 'local', 'dataHora'].forEach((id) => {
+    $(id).addEventListener('input', () => { if (fotoOriginal) gerarImagemFinal(); });
+  });
+
+  // ---------- MONTA A IMAGEM FINAL ----------
+  function coordsAtuais() { return coordsFoto || coordenadas; }
+
+  function gerarImagemFinal() {
+    const img = fotoOriginal;
+    let w = img.naturalWidth, h = img.naturalHeight;
+    const maior = Math.max(w, h);
+    if (maior > LADO_MAX_FOTO) { const f = LADO_MAX_FOTO / maior; w = Math.round(w * f); h = Math.round(h * f); }
+    canvas.width = w; canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(img, 0, 0, w, h);
+
+    const escala = Math.max(w, h) / 1200;
+    const margem = Math.round(30 * escala);
+
+    // Faixa escura suave no rodapé para o texto ficar legível
+    const faixa = Math.round(110 * escala);
+    const grad = ctx.createLinearGradient(0, h - faixa, 0, h);
+    grad.addColorStop(0, 'rgba(0,0,0,0)');
+    grad.addColorStop(1, 'rgba(0,0,0,0.55)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, h - faixa, w, faixa);
+
+    // Logo (sem fundo) no canto superior esquerdo
+    if (logoOk) {
+      const logoW = Math.round(w * LARGURA_LOGO);
+      const logoH = Math.round(logoW * (logoImg.naturalHeight / logoImg.naturalWidth));
+      ctx.save();
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+      ctx.shadowBlur = Math.round(6 * escala);
+      ctx.drawImage(logoImg, margem, margem, logoW, logoH);
+      ctx.restore();
+    }
+
+    // Textos
+    const obra = $('obra').value || 'Obra Impax';
+    const etapa = $('etapa').value || 'Inspeção';
+    const linha1 = (obra + ' | ' + etapa).toUpperCase();
+    const linha2 = [$('cidade').value, $('local').value].filter(Boolean).join(' | ').toUpperCase();
+    const d = dataDoCampo();
+    const dataStr = z(d.getDate()) + '/' + z(d.getMonth() + 1) + '/' + d.getFullYear() + '  ' + z(d.getHours()) + ':' + z(d.getMinutes());
+    const gps = coordsAtuais();
+
+    const fontBase = Math.round(24 * escala);
+    const espaco = Math.round(fontBase * 1.35);
+    const yBase = h - Math.round(35 * escala);
+    const larguraEsq = w * 0.60;
+    ctx.lineJoin = 'round';
+
+    ctx.textAlign = 'left';
+    if (linha2) {
+      textoAjustado(ctx, linha2, margem, yBase, '#FFFFFF', fontBase * 0.85, larguraEsq, escala);
+      textoAjustado(ctx, linha1, margem, yBase - espaco, '#FFFFFF', fontBase, larguraEsq, escala);
+    } else {
+      textoAjustado(ctx, linha1, margem, yBase, '#FFFFFF', fontBase, larguraEsq, escala);
+    }
+
+    ctx.textAlign = 'right';
+    textoAjustado(ctx, dataStr, w - margem, yBase, '#FFD700', fontBase, w * 0.36, escala);
+    if (gps) textoAjustado(ctx, gps, w - margem, yBase - espaco, '#FFFFFF', fontBase * 0.7, w * 0.36, escala);
+    ctx.textAlign = 'left';
+
+    base64Foto = canvas.toDataURL('image/jpeg', 0.88);
+    $('preview').src = base64Foto;
+  }
+
+  function textoAjustado(ctx, texto, x, y, cor, tamanho, larguraMax, escala) {
+    let t = tamanho;
+    ctx.font = 'bold ' + Math.round(t) + 'px Arial, sans-serif';
+    while (ctx.measureText(texto).width > larguraMax && t > 10) { t -= 1; ctx.font = 'bold ' + Math.round(t) + 'px Arial, sans-serif'; }
+    ctx.lineWidth = Math.max(3, escala * 3.5 * (t / tamanho));
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.85)';
+    ctx.strokeText(texto, x, y);
+    ctx.fillStyle = cor;
+    ctx.fillText(texto, x, y);
+  }
+
+  // ---------- SALVAR NA GALERIA / COMPARTILHAR ----------
+  function nomeFoto() {
+    const d = dataDoCampo();
+    const obra = ($('obra').value || 'Obra').replace(/[^\w\-]+/g, '_');
+    return 'INSP_' + obra + '_' + d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + '_' + z(d.getHours()) + z(d.getMinutes()) + z(d.getSeconds()) + '.jpg';
+  }
+  function blobDaFoto() {
+    return new Promise((res) => canvas.toBlob(res, 'image/jpeg', 0.92));
+  }
+  function baixar(blob, nome) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = nome;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  }
+
+  $('btnGaleriaSalvar').addEventListener('click', async () => {
+    if (!base64Foto) return;
+    const blob = await blobDaFoto();
+    const nome = nomeFoto();
+    const arquivo = new File([blob], nome, { type: 'image/jpeg' });
+
+    if (ehIOS) {
+      // iPhone: o menu de compartilhar tem "Salvar Imagem", que grava direto no app Fotos
+      if (navigator.canShare && navigator.canShare({ files: [arquivo] })) {
+        setStatus($('dicaGaleria'), 'No menu, toque em "Salvar Imagem": a foto vai para o app Fotos.');
+        try { await navigator.share({ files: [arquivo] }); } catch (e) {}
+        return;
+      }
+      setStatus($('dicaGaleria'), 'Toque e segure na foto acima e escolha "Salvar no Fotos".');
+      return;
+    }
+    // Android: o arquivo é gravado e aparece na Galeria / Google Fotos
+    baixar(blob, nome);
+    setStatus($('dicaGaleria'), 'Foto salva ✔ Ela aparece na Galeria / Google Fotos (álbum "Download").', 'ok');
+  });
+
+  $('btnCompartilhar').addEventListener('click', async () => {
+    if (!base64Foto) return;
+    const blob = await blobDaFoto();
+    const arquivo = new File([blob], nomeFoto(), { type: 'image/jpeg' });
+    if (navigator.canShare && navigator.canShare({ files: [arquivo] })) {
+      try { await navigator.share({ files: [arquivo] }); } catch (e) {}
+    } else {
+      setStatus($('dicaGaleria'), 'Este navegador não permite compartilhar. Use "Salvar na Galeria".', 'erro');
+    }
+  });
+
+  // ==========================================================
+  // FILA OFFLINE (IndexedDB): guarda no celular e envia quando houver internet
+  // ==========================================================
+  const DB = {
+    abrir() {
+      return new Promise((res, rej) => {
+        const r = indexedDB.open('impax-qualidade', 1);
+        r.onupgradeneeded = () => r.result.createObjectStore('pendentes', { keyPath: 'id' });
+        r.onsuccess = () => res(r.result);
+        r.onerror = () => rej(r.error);
+      });
+    },
+    async op(modo, fn) {
+      const db = await this.abrir();
+      return new Promise((res, rej) => {
+        const tx = db.transaction('pendentes', modo);
+        const req = fn(tx.objectStore('pendentes'));
+        tx.oncomplete = () => { res(req && req.result); db.close(); };
+        tx.onerror = () => { rej(tx.error); db.close(); };
+      });
+    },
+    salvar(r) { return this.op('readwrite', (s) => s.put(r)); },
+    remover(id) { return this.op('readwrite', (s) => s.delete(id)); },
+    todos() { return this.op('readonly', (s) => s.getAll()); }
+  };
+
+  function novoId() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+  }
+
+  async function enviar(reg) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 90000);
+    try {
+      const resp = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(Object.assign({}, reg, { chave: CHAVE })),
+        signal: ctrl.signal
+      });
+      return await resp.json();
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  let sincronizando = false;
+  async function sincronizar() {
+    if (sincronizando || !API_OK || !navigator.onLine) { await atualizarPendentes(); return; }
+    sincronizando = true;
+    $('btnSincronizar').disabled = true;
+    let ultimoErro = '';
+    try {
+      const lista = (await DB.todos()).sort((a, b) => a.criadoEm - b.criadoEm);
+      for (const reg of lista) {
+        try {
+          const r = await enviar(reg);
+          if (r && r.sucesso) await DB.remover(reg.id);
+          else { ultimoErro = (r && r.mensagem) || 'erro desconhecido'; }
+        } catch (e) {
+          ultimoErro = 'sem conexão com o servidor';
+          break; // sinal caiu: tenta de novo depois
+        }
+      }
+    } catch (e) {
+      ultimoErro = e.message;
+    } finally {
+      sincronizando = false;
+      $('btnSincronizar').disabled = false;
+      await atualizarPendentes(ultimoErro);
+    }
+  }
+
+  async function atualizarPendentes(erro) {
+    let n = 0;
+    try { n = (await DB.todos()).length; } catch (e) {}
+    $('painelPendentes').style.display = n ? 'block' : 'none';
+    $('textoPendentes').innerText = '📦 ' + n + (n === 1 ? ' inspeção guardada' : ' inspeções guardadas') +
+      ' no celular aguardando envio.' + (erro ? '\nÚltima tentativa: ' + erro : '');
+    return n;
+  }
+
+  $('btnSincronizar').addEventListener('click', sincronizar);
+  setInterval(() => { if (navigator.onLine) sincronizar(); }, 60000);
+  sincronizar();
+
+  // ---------- SALVAR INSPEÇÃO ----------
+  $('formInspecao').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!base64Foto) { alert('Por favor, tire ou escolha a foto da inspeção antes de salvar!'); return; }
+
+    const btn = $('btnSalvar');
+    btn.disabled = true;
+    btn.innerText = 'Salvando...';
+    $('msg').style.display = 'none';
+
+    const reg = {
+      id: novoId(),
+      criadoEm: Date.now(),
+      dataHora: dataDoCampo().toISOString(),
+      obra: $('obra').value,
+      etapa: $('etapa').value,
+      status: $('status').value,
+      observacao: $('observacao').value,
+      cidade: $('cidade').value,
+      local: $('local').value,
+      coordenadas: coordsAtuais(),
+      origem: origemFoto,
+      imagemBase64: base64Foto
+    };
+
+    try {
+      await DB.salvar(reg); // primeiro guarda no celular: nada se perde
+    } catch (err) {
+      btn.disabled = false; btn.innerText = '💾 Salvar Inspeção';
+      mostrarMsg('Erro ao guardar no celular: ' + err.message, 'error');
+      return;
+    }
+
+    // Limpa para a próxima foto (mantém obra, cidade e local)
+    $('etapa').value = ''; $('observacao').value = ''; $('status').selectedIndex = 0;
+    $('areaFoto').style.display = 'none';
+    base64Foto = ''; fotoOriginal = null; coordsFoto = ''; origemFoto = '';
+
+    if (API_OK && navigator.onLine) {
+      btn.innerText = 'Enviando para a planilha...';
+      await sincronizar();
+    }
+    await atualizarPendentes();
+    const aindaPendente = (await DB.todos()).some((r) => r.id === reg.id);
+    btn.disabled = false;
+    btn.innerText = '💾 Salvar Inspeção';
+
+    if (!aindaPendente) mostrarMsg('Inspeção enviada para a planilha ✔', 'success');
+    else mostrarMsg('Sem internet: inspeção guardada no celular. Ela será enviada sozinha quando a conexão voltar.', 'warning');
+  });
+</script>
+
+</body>
+</html>

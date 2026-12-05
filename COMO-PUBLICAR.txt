@@ -1,0 +1,43 @@
+INSPEX v2.0 - COMO PUBLICAR (by WGNR)
+================================================
+
+ARQUIVOS
+  index.html, sw.js, manifest.webmanifest, logo.png, icon-192.png,
+  icon-512.png, apple-touch-icon.png  -> vão para o GitHub Pages (o app)
+  Code.gs                              -> vai para o Apps Script (a API)
+
+1) APPS SCRIPT (planilha + Drive)
+   a. Abra o projeto do Apps Script da planilha.
+   b. Apague todo o Code.gs antigo e cole o novo Code.gs.
+   c. O arquivo Index.html do Apps Script pode ser apagado (não é mais usado).
+   d. Selecione a função "autorizar" e clique em Executar. Aceite as permissões.
+   e. Implantar > Gerenciar implantações > lápis (Editar)
+        Versão: Nova versão
+        Executar como: Eu
+        Quem pode acessar: Qualquer pessoa
+      > Implantar. Copie a URL que termina em /exec.
+   f. Na planilha, escreva nas colunas J, K e L da linha 1:
+        Origem da Foto | Enviado em | ID
+
+2) COLAR A URL NO APP
+   Abra o index.html em um editor (pode ser o Bloco de Notas) e troque:
+     const API_URL = 'COLE_AQUI_A_URL_DO_APPS_SCRIPT';
+   pela URL /exec copiada no passo 1e.
+
+3) GITHUB PAGES (hospedagem grátis)
+   a. Crie uma conta em github.com (se ainda não tiver).
+   b. Botão "+" > New repository > nome: inspex > Public > Create.
+   c. "uploading an existing file" > arraste os 7 arquivos do app
+      (tudo menos Code.gs e este txt) > Commit changes.
+   d. Settings > Pages > Branch: main / (root) > Save.
+   e. Em 1-2 minutos o app fica em:  https://SEU-USUARIO.github.io/inspex/
+
+4) INSTALAR NO CELULAR (precisa de internet só nesta vez)
+   Android (Chrome): abra o link > menu ⋮ > "Instalar app" ou "Adicionar à tela inicial".
+   iPhone (Safari):  abra o link > botão Compartilhar > "Adicionar à Tela de Início".
+   Depois disso o ícone "InspeX" abre mesmo sem internet.
+
+5) QUANDO ALTERAR O APP
+   Suba o arquivo alterado no GitHub e aumente a versão no topo do sw.js
+   (ex.: inspex-v2.0.0 -> inspex-v2.0.1). O celular pega a versão nova
+   na segunda vez que abrir o app com internet.
